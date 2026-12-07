@@ -1,0 +1,13 @@
+target/
+*.aot
+prp/
+CLAUDE.md
+.claude/
+shade/
+dist/
+credentials.json
+*.key
+*.pem
+*.p12
+*.log
+*.jar
