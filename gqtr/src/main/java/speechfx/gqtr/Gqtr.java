@@ -9,7 +9,9 @@ import picocli.CommandLine.*;
 import speechfx.groq.*;
 import speechfx.transcript.*;
 
-@Command(name="gqtr", mixinStandardHelpOptions=true, version="gqtr 1.0",
+@Command(name="gqtr", mixinStandardHelpOptions=true, versionProvider=GqtrVersion.class,
+        footer={"", "gqtr install   put this gqtr.exe on your PATH (gqtr install --help)",
+                "gqtr update    move to the newest release (gqtr update --help)"},
         description="Groq Whisper transcription + gpt-oss translation for a local media file; exports JSON/TXT/XLSX/SRT.")
 public final class Gqtr implements Callable<Integer> {
 
@@ -146,6 +148,17 @@ public final class Gqtr implements Callable<Integer> {
         // POI pulls log4j2-api; point it at the bundled simple factory so it
         // doesn't print "could not find a logging implementation" to stderr.
         System.setProperty("log4j2.loggerContextFactory", "org.apache.logging.log4j.simple.SimpleLoggerContextFactory");
-        System.exit(new CommandLine(new Gqtr()).execute(a));
+        System.exit(execute(a));
+    }
+
+    // Dispatched on the first argument only, so every other command line parses exactly as before.
+    static int execute(String[] a){
+        var command = switch (a.length == 0 ? "" : a[0]) {
+            case "install" -> new CommandLine(new InstallCmd()).setCommandName("gqtr install");
+            case "update" -> new CommandLine(new UpdateCmd()).setCommandName("gqtr update");
+            default -> null;
+        };
+        return command == null ? new CommandLine(new Gqtr()).execute(a)
+                : command.execute(Arrays.copyOfRange(a, 1, a.length));
     }
 }

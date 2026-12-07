@@ -1,12 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
-    <parent><groupId>io.github.speechfx</groupId><artifactId>speechfx-gqtr-parent</artifactId><version>0.1.0-SNAPSHOT</version></parent>
+    <parent><groupId>io.github.speechfx</groupId><artifactId>speechfx-gqtr-parent</artifactId><version>0.1.0</version></parent>
     <artifactId>speechfx-gqtr</artifactId>
     <name>gqtr</name>
     <description>Command line transcription and translation of a media file with Groq</description>
-    <properties><main.class>speechfx.gqtr.Gqtr</main.class></properties>
+    <properties>
+        <main.class>speechfx.gqtr.Gqtr</main.class>
+        <!-- The version of the released command (tag v<version>); the library modules keep the project version. -->
+        <gqtr.version>1.0.0</gqtr.version>
+    </properties>
     <dependencies>
+        <dependency>
+            <groupId>io.github.jarrunner</groupId>
+            <artifactId>jr-apputils</artifactId>
+            <version>1.2</version>
+        </dependency>
         <dependency>
             <groupId>io.github.speechfx</groupId>
             <artifactId>speechfx-groq</artifactId>
@@ -55,6 +64,10 @@
                             <transformers>
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
                                     <mainClass>${main.class}</mainClass>
+                                    <manifestEntries>
+                                        <Implementation-Version>${gqtr.version}</Implementation-Version>
+                                        <Enable-Native-Access>ALL-UNNAMED</Enable-Native-Access>
+                                    </manifestEntries>
                                 </transformer>
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
                             </transformers>
@@ -76,8 +89,9 @@
         </plugins>
     </build>
 
-    <!-- The cmdtools launcher(s), built by jr-maven-plugin with the config baked in (replaces the .jrc):
-         mvn -Djrexe -Djr.installDir=<folder on PATH> package -->
+    <!-- The launcher, built by jr-maven-plugin with the config baked in:
+             mvn -Djrexe -Djr.installDir=<folder on PATH> package    for this machine, runs the jar just built
+             mvn -Djrexe -Djr.source=url package                     a release, in gqtr/target/jr/release (see release.ps1) -->
     <profiles>
         <profile>
             <id>jrexe</id>
@@ -98,9 +112,25 @@
                                 <goals><goal>exe</goal></goals>
                                 <configuration>
                                     <name>gqtr</name>
-                                    <jar>${project.build.directory}\${project.artifactId}-${project.version}-shaded.jar</jar>
+                                    <jar>${project.build.directory}/${project.artifactId}-${project.version}-shaded.jar</jar>
                                     <jvmMode>dll</jvmMode>
-                                    <vmArgs><vmArg>-Dstdout.encoding=UTF-8</vmArg></vmArgs>
+                                    <javaVersion>25+</javaVersion>
+                                    <vmArgs>
+                                        <vmArg>-Dstdout.encoding=UTF-8</vmArg>
+                                        <vmArg>-Xms16m</vmArg>
+                                        <vmArg>-Xmx1g</vmArg>
+                                        <vmArg>-XX:+UseSerialGC</vmArg>
+                                        <vmArg>-Xlog:aot*=off</vmArg>
+                                        <vmArg>--enable-native-access=ALL-UNNAMED</vmArg>
+                                    </vmArgs>
+                                    <appId>io.github.speechfx:gqtr</appId>
+                                    <appVersion>${gqtr.version}</appVersion>
+                                    <jarUrl>https://github.com/speechfx/gqtr/releases/download/v${gqtr.version}/gqtr.jar</jarUrl>
+                                    <updateUrl>https://github.com/speechfx/gqtr/releases/latest/download/gqtr.update.json</updateUrl>
+                                    <companyName>speechfx</companyName>
+                                    <supportName>speechfx</supportName>
+                                    <supportIssues>https://github.com/speechfx/gqtr/issues</supportIssues>
+                                    <supportUrl>https://github.com/speechfx/gqtr</supportUrl>
                                 </configuration>
                             </execution>
                         </executions>

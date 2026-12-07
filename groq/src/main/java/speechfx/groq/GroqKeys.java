@@ -44,6 +44,13 @@ public final class GroqKeys {
         return out;
     }
 
+    /** Keys the caller already holds (account, key) pairs, in the order given; blank keys are dropped. */
+    public static GroqKeys of(List<String[]> accountAndKey){
+        var usable = accountAndKey.stream().filter(p -> p[1] != null && !p[1].isBlank()).map(p -> { var k = new GroqKey(); k.enabled = true; k.account = p[0]; k.key = p[1].strip(); return k; }).toList();
+        if (usable.isEmpty()) throw new IllegalStateException("no groq keys given");
+        return new GroqKeys(usable);
+    }
+
     public static Path defaultPath(){
         return Path.of(System.getProperty("user.home"), "speechfx", "keys", "groq_keys.xml");
     }
